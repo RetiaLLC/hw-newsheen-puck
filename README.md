@@ -40,8 +40,9 @@ USB port (115200 baud; the console on catlamp.site works) and:
    one that is legal where you are and matches your mesh), then `lora up`.
    `lora` shows the radio's state.
 3. **Join Wi-Fi.** `net add <ssid> <pass>` joins a network. With none saved the
-   puck opens its own access point, `reticulous_xxxx`, and serves the web UI at
-   192.168.1.1.
+   puck opens its own open access point, `reticulous_` plus four characters,
+   with a setup page at <https://192.168.1.1> (expect a certificate warning).
+   The manual that ships on the device covers setting it up from that page.
 
 The lamp follows along: violet while starting or held, amber when the radio is
 waiting, green on the air, blue switched off, red on a fault. The Lamp pane in
