@@ -31,18 +31,31 @@ the node's identity and settings when you update.
 
 ## First run
 
-A freshly flashed puck is not on the mesh yet. Open a serial console on its
-USB port (115200 baud; the console on catlamp.site works) and:
+A freshly flashed puck is not on the mesh yet. Everything it needs can be set
+from its own web page, the same as on any other Reticulous board:
 
-1. **Set an admin password.** Reticulum stays held until one is set. Type
-   `passwd`.
-2. **Set the radio.** It has no default frequency. `lora 0 freq 914.875` (pick
-   one that is legal where you are and matches your mesh), then `lora up`.
-   `lora` shows the radio's state.
-3. **Join Wi-Fi.** `net add <ssid> <pass>` joins a network. With none saved the
-   puck opens its own open access point, `reticulous_` plus four characters,
-   with a setup page at <https://192.168.1.1> (expect a certificate warning).
-   The manual that ships on the device covers setting it up from that page.
+1. **Join the puck's Wi-Fi network.** It opens an open network named
+   `reticulous_` plus four characters. A phone will say the network has no
+   internet: stay connected.
+2. **Open <https://192.168.1.1>.** Type the `https://` part. The certificate
+   is self-signed, so expect a warning and accept it.
+3. **Set an admin password** on the setup page. Reticulum stays held until one
+   is set.
+4. **Turn the radio on.** Settings, Interfaces, LoRa: switch on Enable LoRa and
+   enter a frequency. There is no default; pick one that is legal where you
+   are and matches your mesh. A setting applies when you leave its field.
+5. **Create an identity** under Settings, LXMF Messages if you want a mailbox.
+6. **Join Wi-Fi** (optional) under Settings, WiFi. The puck leaves its own
+   network as soon as it has another one to join, so the page stops answering:
+   join the same network and open the puck's new address. It takes a network
+   name and a password; networks that need a username are not supported.
+
+The puck's own network switches off after 10 minutes without use and returns
+after a restart. Set Inactivity timeout to 0 on the WiFi page to keep it up.
+
+The serial console (115200 baud; the console on catlamp.site works) does the
+same job if you prefer it: `passwd`, then `lora 0 freq 914.875` and `lora up`,
+and `net add <ssid> <pass>` for Wi-Fi. `lora` shows the radio's state.
 
 The lamp follows along: violet while starting or held, amber when the radio is
 waiting, green on the air, blue switched off, red on a fault. The Lamp pane in
@@ -109,7 +122,19 @@ fitted and the puck still stops there, run the soldering check at
   the target takes longer than that to answer the path request.
 - The lamp shows dim green with the radio on the air (seen on the first puck).
 
-Not tested: range, Wi-Fi as a client, and the Lamp pane in the web UI.
+2026-12-22, three pucks, each erased, flashed and set up from the web page
+alone:
+
+- The setup page sets the admin password and the Interfaces pane brings the
+  radio up; the console confirmed the frequency, power and state afterwards.
+- Wi-Fi as a client: joined a WPA2 network, took an address by DHCP and served
+  the web page there. A TCP peer added from the page came up over that link.
+  When the network went away the puck opened its own again.
+- An identity made in the web UI received a message from another puck over
+  LoRa and answered it.
+
+Not tested: range, open and enterprise Wi-Fi networks, and the Lamp pane in
+the web UI.
 
 ## Hardware notes
 
