@@ -38,7 +38,9 @@ screenshots, from flashing to the first message. The short version:
 
 1. **Join the puck's Wi-Fi network.** It opens an open network named
    `reticulous_` plus four characters. A phone will say the network has no
-   internet: stay connected.
+   internet: stay connected. The four characters are the last four of the
+   puck's hardware address (the `MAC:` line in the flasher's log), and the
+   puck's lamp blinks white for three seconds when your device joins.
 2. **Open <https://192.168.1.1>.** Type the `https://` part. The certificate
    is self-signed, so expect a warning and accept it (in Chrome: Advanced,
    then Proceed to 192.168.1.1). Switch a VPN off first: see
@@ -53,8 +55,11 @@ screenshots, from flashing to the first message. The short version:
 5. **Create an identity** under Settings, LXMF Messages if you want a mailbox.
 6. **Join Wi-Fi** (optional) under Settings, WiFi. The puck leaves its own
    network as soon as it has another one to join, so the page stops answering:
-   join the same network and open the puck's new address. It takes a network
-   name and a password; networks that need a username are not supported.
+   join the same network and open the puck's new address. The router's list of
+   connected devices has it, under the name `reticulous`, with a hardware
+   address ending in the four characters of the puck's own network. It takes a
+   network name and a password; networks that need a username are not
+   supported.
 
 The puck's own network switches off after 30 minutes without use and returns
 after a restart (unplug the puck and plug it back in). Set Inactivity timeout
@@ -95,6 +100,11 @@ The lamp tells you which step a puck is on:
 
 That is the Radio status look, the default. Picking another look with the
 button or the Lamp pane replaces it.
+
+Whatever the lamp shows, it blinks white for three seconds when a phone or
+laptop joins the puck's own Wi-Fi network. Every puck's setup network and
+setup page look alike, so in a room full of pucks the blink is what tells you
+which one you have joined. A lamp that is switched off stays off.
 
 Reticulum starts about 30 seconds after boot, and a new node takes a minute or
 more to send its first announces.
@@ -238,8 +248,24 @@ from older images:
   below 344 KB. The same puck on v0.1.0 had 4 bytes left and loaded half
   empty every time.
 
-Not tested: iPhone and Safari, range, open and enterprise Wi-Fi networks, a
-run longer than an hour on a public hub, and the lamp looks and button by eye.
+2026-12-23, v0.2.1 (the white blink when a device joins), on two of the
+pucks, one erased and one updated in place from v0.2.0:
+
+- Joining the puck's network from the bench's test radio made `lamp.now` read
+  white blinking for about three seconds and then the look from before it:
+  breathing violet, blue, green and Rainbow. 11 of 11 joins, six of them in a
+  row. The same join on v0.2.0 changed nothing.
+- With the lamp switched off it stayed off through a join.
+- The blink was seen by eye on the erased puck.
+- Updating in place kept the password and the radio settings. LoRa packets
+  went both ways with a puck still on v0.2.0, and the page loaded complete
+  twice.
+
+Not tested: iPhone and Safari, range, enterprise Wi-Fi networks, an open Wi-Fi
+network added from the web page (one added from the console joined), a run
+longer than an hour on a public hub, the blink with a phone as the joining
+device, and the lamp looks and button by eye (the white blink was seen by
+eye).
 
 ## Hardware notes
 

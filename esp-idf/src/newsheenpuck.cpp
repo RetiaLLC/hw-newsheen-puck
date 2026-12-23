@@ -24,8 +24,10 @@
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
 #include "esp_attr.h"
+#include "esp_event.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -164,6 +166,12 @@ bool puckLampFill(uint8_t r, uint8_t g, uint8_t b)
  * and open the page, and steady once that network has switched itself off,
  * which is the cue to unplug the puck and plug it back in.
  *
+ * Whatever the look, the lamp blinks white for a few seconds when a phone or
+ * a laptop joins the puck's own network. Every puck's setup network and setup
+ * page look alike, and in a room full of them this is the one thing that says
+ * which puck a phone has just joined, before anybody types a password into
+ * the wrong one. A lamp switched off stays off.
+ *
  * The storage callbacks run on the storage task and must not block, so they
  * only read the settings into a few atomics and wake the task that owns the
  * LEDs. A still look is drawn once and the task sleeps until the next change;
@@ -186,12 +194,18 @@ enum {
 #define LAMP_FADE_MS        60000   /* once around the colour wheel */
 #define LAMP_BREATHE_MS     4000    /* one breath */
 #define LAMP_BREATHE_FLOOR  26      /* dimmest point of a breath, of 256 */
+#define LAMP_JOIN_MS        3000    /* the blinking after a device joins the setup network */
+#define LAMP_JOIN_BLINK_MS  500     /* one blink, ... */
+#define LAMP_JOIN_ON_MS     300     /* ... lit for this much of it */
+#define LAMP_JOIN_MIN_PCT   40      /* at least this bright, so it shows at the default 12 % */
+#define LAMP_HOOK_RETRY_MS  1000    /* until the Wi-Fi event subscription is in place */
 
 static TaskHandle_t           s_lampTask;
 static std::atomic<int>       s_lampMode{LAMP_STATUS};
 static std::atomic<int>       s_lampPct{12};
 static std::atomic<uint32_t>  s_lampRgb{0x8020ff};   /* full-scale colour, for the looks that take one */
 static std::atomic<bool>      s_lampWaiting{false};  /* status look, no admin password yet */
+static std::atomic<uint64_t>  s_lampJoinUntil{0};    /* ms clock; blinking for a join until then */
 
 /* What the lamp is showing, in words, published as lamp.now for the Lamp pane
  * and the console (`show lamp.now`): a lamp across the room, or one nobody can
@@ -199,6 +213,7 @@ static std::atomic<bool>      s_lampWaiting{false};  /* status look, no admin pa
 enum {
     NOW_STARTING, NOW_WAIT_AP, NOW_WAIT_NOAP, NOW_UP, NOW_UNCONF, NOW_DOWN,
     NOW_ERROR, NOW_OFF, NOW_COLOUR, NOW_RAINBOW, NOW_FADE, NOW_BREATHE,
+    NOW_JOIN,
     NOW_COUNT
 };
 static const char* const kLampNow[NOW_COUNT] = {
@@ -214,6 +229,7 @@ static const char* const kLampNow[NOW_COUNT] = {
     "Rainbow",
     "Colour fade",
     "Breathing",
+    "White, blinking: a device joined the setup network",
 };
 static std::atomic<int>       s_lampNow{NOW_STARTING};
 
@@ -357,16 +373,35 @@ static void puckLampRecompute(void)
     if (s_lampTask) xTaskNotifyGive(s_lampTask);
 }
 
+/* A device joined the puck's own access point. Runs on the system event task:
+ * note the time and wake the lamp, nothing else. */
+static void puckLampOnApJoin(void*, esp_event_base_t, int32_t, void*)
+{
+    s_lampJoinUntil.store((uint64_t)esp_timer_get_time() / 1000 + LAMP_JOIN_MS);
+    if (s_lampTask) xTaskNotifyGive(s_lampTask);
+}
+
 static void puckLampTask(void*)
 {
     uint8_t grb[PUCK_LAMP_COUNT * 3];
     uint64_t lastLook = 0;
     int told = -1;
+    bool hooked = false;
     for (;;) {
         uint64_t now = (uint64_t)esp_timer_get_time() / 1000;
+        /* Subscribed from here and tried again until it takes: the event loop
+         * belongs to the network code, and may not exist yet on the first
+         * pass. */
+        if (!hooked) {
+            hooked = esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STACONNECTED,
+                                                         puckLampOnApJoin, nullptr, nullptr) == ESP_OK;
+        }
+        int mode = s_lampMode.load();
+        uint64_t joinUntil = s_lampJoinUntil.load();
+        bool joining = mode != LAMP_OFF && now < joinUntil;
         /* Published from here, not from the recompute: that one runs inside
          * storage callbacks, which is no place to write to storage from. */
-        int nowIs = s_lampNow.load();
+        int nowIs = joining ? (int)NOW_JOIN : s_lampNow.load();
         if (nowIs != told) { told = nowIs; storageSet("lamp.now", kLampNow[nowIs]); }
         /* Waiting for the admin password: look for it once a second. The
          * recompute notifies this task, which costs one extra pass. */
@@ -374,13 +409,22 @@ static void puckLampTask(void*)
             lastLook = now;
             puckLampRecompute();
         }
-        int mode = s_lampMode.load();
-        puckLampRender(grb, mode, s_lampPct.load(), s_lampRgb.load(), now);
+        if (joining) {
+            /* Blinks counted from the join, so the first one starts lit. */
+            uint64_t since = now + LAMP_JOIN_MS - joinUntil;
+            bool lit = since % LAMP_JOIN_BLINK_MS < LAMP_JOIN_ON_MS;
+            int pct = s_lampPct.load();
+            if (pct < LAMP_JOIN_MIN_PCT) pct = LAMP_JOIN_MIN_PCT;
+            puckLampRender(grb, lit ? LAMP_COLOUR : LAMP_OFF, pct, 0xffffff, now);
+        } else {
+            puckLampRender(grb, mode, s_lampPct.load(), s_lampRgb.load(), now);
+        }
         puckLampWrite(grb);
         /* A change of settings wakes the task at once in every case. */
-        TickType_t nap = puckLampMoves(mode)    ? pdMS_TO_TICKS(LAMP_FRAME_MS)
-                       : s_lampWaiting.load()   ? pdMS_TO_TICKS(LAMP_WAIT_POLL_MS)
-                                                : portMAX_DELAY;
+        TickType_t nap = (joining || puckLampMoves(mode)) ? pdMS_TO_TICKS(LAMP_FRAME_MS)
+                       : s_lampWaiting.load()             ? pdMS_TO_TICKS(LAMP_WAIT_POLL_MS)
+                       : !hooked                          ? pdMS_TO_TICKS(LAMP_HOOK_RETRY_MS)
+                                                          : portMAX_DELAY;
         ulTaskNotifyTake(pdTRUE, nap);
     }
 }

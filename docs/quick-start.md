@@ -22,6 +22,7 @@ Take a second to learn these colors, because every step below ends with the lamp
 |---|---|---|
 | Violet, slowly breathing | A fresh Sheen. Its setup network is up and it's waiting for a password. | Step 3 |
 | Violet, steady | Still no password, and the setup network has switched itself off. | Unplug the Sheen and plug it back in |
+| White, blinking for three seconds | A phone or laptop just joined this Sheen's own Wi-Fi network. | Check that it's your lamp (Step 3) |
 | Blue | Password set. The radio is switched off. | Step 5 |
 | Amber | The radio is on but has no frequency yet. | Type a frequency (Step 5) |
 | Green | The radio is on the air. | You're on the mesh |
@@ -42,11 +43,15 @@ A LoRa radio pushes real power out of its antenna pin. With no antenna attached,
 
 ## Step 2: Flash Reticulous from catlamp.site
 
-Plug the Sheen into your computer and open catlamp.site in Chrome or Edge. In the flasher, pick **Reticulous** from the firmware list and look at the version on the build line. We want **0.2.0** or newer, because 0.1.0 runs out of memory on this board and loads its page half empty.
+Plug the Sheen into your computer and open catlamp.site in Chrome or Edge. In the flasher, pick **Reticulous** from the firmware list and look at the version on the build line. We want **0.2.1** or newer. Version 0.1.0 runs out of memory on this board and loads its page half empty, and 0.2.1 adds the white blink we'll use in Step 3 to tell our Sheen from our neighbor's.
 
-If the site offers 0.2.0, press **Connect & Flash**. If it still shows 0.1.0, download the 0.2.0 `.factory.bin` from the Releases page of the hw-newsheen-puck repository on GitHub and press **Flash Custom .bin** instead. Either way, when the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen.
+If the site offers 0.2.1, press **Connect & Flash**. If it shows an older version, download the 0.2.1 `.factory.bin` from the Releases page of the hw-newsheen-puck repository on GitHub and press **Flash Custom .bin** instead. Either way, when the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen.
 
-The flasher writes the firmware in a minute or two. When it finishes, unplug the Sheen and plug it back in so it starts fresh. It can run from any USB power from here on, since we won't need the computer again.
+The flasher writes the firmware in a minute or two.
+
+Before you unplug anything, scroll up in the flasher's log to the line that starts with **MAC:**. That's the Sheen's hardware address, and its last four characters are the name of the network we'll join in Step 3. Ours ended in `6f:c4`, so our network is `reticulous_6fc4`. Write yours down, or stick it on the lamp with a piece of tape. In a room full of Sheens, that's how you'll pick yours out of the list.
+
+Now unplug the Sheen and plug it back in so it starts fresh. It can run from any USB power from here on, since we won't need the computer again.
 
 You should see the lamp breathing violet. That's the Sheen telling us it's waiting for a password.
 
@@ -56,7 +61,11 @@ If your phone runs a VPN, switch it off before anything else. A VPN sends every 
 
 On Android, there's a second switch that catches people. Open the phone's **Settings**, go to **Network & internet**, then **VPN**, and tap the gear next to your VPN. If **Block connections without VPN** is on, the phone refuses to talk to the Sheen even with the VPN disconnected. Turn it off for now, and remember to turn it back on when we're done.
 
-Now open the Wi-Fi settings and look for a network named **reticulous_** followed by four characters, like `reticulous_6fc4`. Those four characters come from the board's own hardware address, which is how you tell your Sheen apart from your neighbor's in a room full of them.
+Now open the Wi-Fi settings and look for a network named **reticulous_** followed by the four characters you wrote down in Step 2, like `reticulous_6fc4`. Every Sheen in the room has its own network, and they all look alike, so match all four characters before you tap.
+
+Then watch your Sheen while the phone connects. When a device joins its network, the lamp blinks white for about three seconds and goes back to breathing violet. If your lamp never blinked and a neighbor's did, you're on their network. Leave it and pick again.
+
+If you didn't catch the four characters, there's a slower way. Unplug your Sheen, wait for one **reticulous_** network to drop off the list, and plug it back in. Give it about 15 seconds. The network that comes back is yours, and the white blink when you join it settles any doubt.
 
 The network is open, so there's no password to type. Your phone will warn you that this network has no internet access. That's true, and it's fine. Tell it to stay connected.
 
@@ -69,6 +78,8 @@ Open a browser on the phone and type this into the address bar, including the **
 ```
 https://192.168.1.1
 ```
+
+That address is the same on every Sheen, and it doesn't depend on your home network. While we're on the setup network, the Sheen is the router, and it always gives itself 192.168.1.1.
 
 The browser will stop you with a warning that the connection is not private.
 
@@ -85,6 +96,8 @@ Firefox and Safari word those two taps a little differently, but they're in the 
 You should see the Reticulous Setup page. Type a password, type it again to confirm, and tap **Set Password**. This is the admin password for the node, and the mesh side of the Sheen stays switched off until one is set, so don't skip it.
 
 Once it's set, the lamp turns blue and we land on the welcome screen.
+
+Take a second to check that it's your lamp that turned blue. If yours is still breathing violet and a neighbor's just went blue, you joined their network and set the password on their Sheen. Tell them what you typed, since it's their password now, then go back to Step 3 and join your own.
 
 ![The Welcome to Reticulous screen](img/02-welcome.png)
 
@@ -162,13 +175,21 @@ So far, we've been talking to the Sheen over its own little network, which means
 
 Type the network name and its password, then tap **Add**.
 
-What happens next surprises people, so here's the warning: the page stops responding. The Sheen drops its own network the moment it has another one to join, and your phone is still connected to a network that no longer exists. Nothing is broken. Join the same Wi-Fi network you just gave the Sheen, then open this address.
+What happens next surprises people, so here's the warning: the page stops responding. The Sheen drops its own network the moment it has another one to join, and your phone is still connected to a network that no longer exists. Nothing is broken. Join the same Wi-Fi network you just gave the Sheen.
+
+The address has changed, too. On its own network, the Sheen was always 192.168.1.1. Now your router or hotspot has handed it a different address, and we have to find out which one. The quick way is to ask for the Sheen by name.
 
 ```
 https://reticulous.local
 ```
 
-That name works when there's one Sheen on the network. With several, or on a phone that doesn't look up `.local` names, find the Sheen's address in your router's or hotspot's list of connected devices, where it shows up as **reticulous**, and open that address with **https://** in front.
+Give it a few seconds, and if the browser says it can't find the site, reload once or twice. On our bench, a Sheen on Wi-Fi answered about half of these lookups on one network and far fewer on another, so the name is a shortcut that sometimes misses.
+
+If the name won't come up, look the address up yourself. Open your router's or hotspot's list of connected devices and find the one called **reticulous**. Type the address next to it into the browser with **https://** in front.
+
+In a room full of Sheens, they all go by that same name, so skip the shortcut and use the list. Your Sheen is the one whose hardware (MAC) address ends in the same four characters as its setup network did. Ours was `reticulous_6fc4`, so we'd look for the entry ending in `6f:c4`.
+
+Want to be sure the page you opened belongs to your Sheen? Tap the three dots, then **Settings**, then **Lamp**, and set **Shows** to **Rainbow**. The lamp that changes is the one you're talking to. Set it back to **Radio status** afterward, so the lamp keeps showing what the radio is doing.
 
 The browser shows the certificate warning again, because this is a new address. Log in with your admin password, and the WiFi page shows the connection.
 
@@ -178,9 +199,9 @@ A few things to know about this mode. It works with open networks and networks w
 
 ## Troubleshooting
 
-- **The page never loads.** Check three things in this order. Is a VPN on, or is **Block connections without VPN** on (Step 3)? Did you type `https://` in front of the numbers? Is the lamp steady violet, meaning the Sheen's network has switched off? If all three are fine and your phone has mobile data on, turn mobile data off and try once more.
+- **The page never loads.** Check three things in this order. Is a VPN on, or is **Block connections without VPN** on (Step 3)? Did you type `https://` in front of the numbers? Is the lamp steady violet, meaning the Sheen's network has switched off? If all three are fine and your phone has mobile data on, turn mobile data off and try once more. On a laptop, check for a network cable too. Plenty of home networks use the same 192.168.1 addresses, and a laptop that's also plugged into one may send the request to your home router. Unplug the cable while you set up the Sheen.
 - **The page loads but it's empty, or it says "This browser is blocking the page."** The Sheen's page gets everything it shows over WebRTC, and some browsers are set up to block that. The giveaway is **Spangap** in the top-left corner where **Reticulous** should be. The setup page and the password still work in such a browser, so you can get that far before you notice. On Vanadium, the GrapheneOS browser, tap the three dots, then **Settings**, **Privacy and security**, **WebRTC IP handling policy**, and choose **Default**. Reload the page, and put the setting back when you're done. In other browsers, look for a privacy setting or an extension that switches WebRTC off, or open the page in a different browser.
-- **The page is empty and you have it open somewhere else.** The Sheen talks to one browser at a time. If you opened the page on your laptop and then on your phone, the second one gets a **Device busy** box, but the box comes and goes while the browser retries, so you may only catch an empty page. Close the page on the other device, or tap **Take over** when the box shows up to move the session to the device in your hand.
+- **The page is empty and you have it open somewhere else.** The Sheen talks to one browser at a time. If you opened the page on your laptop and then on your phone, the second one gets a **Device busy** box, but the box comes and goes while the browser retries, so you may only catch an empty page. Close the page on the other device, or tap **Take over** when the box shows up to move the session to the device in your hand. In a class, a **Device busy** box on a Sheen you've only opened once usually means you and a neighbor joined the same network. Compare the four characters before anybody taps **Take over**.
 - **The reticulous_ network disappeared.** That's the 30-minute timer. Unplug the Sheen and plug it back in. If you want the network to stay up, set **Inactivity timeout** to 0 on the WiFi settings page.
 - **The lamp is amber.** The radio is enabled but has no frequency. Go back to Step 5.
 - **The lamp is red.** The radio reported a fault. Check the antenna and the solder joints on the radio module. The **Diagnose my cat** check at catlamp.site/vet will test the board for you.

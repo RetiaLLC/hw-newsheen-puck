@@ -112,7 +112,7 @@ settings:
             - { v: 3, l: "Rainbow" }
             - { v: 4, l: "Colour fade" }
             - { v: 5, l: "Breathing" }
-      - caption: "Radio status: green on the air, amber needs a frequency, blue switched off, red fault. Violet before any of that: no admin password yet (breathing while the setup network is up, steady once it has switched off)."
+      - caption: "Radio status: green on the air, amber needs a frequency, blue switched off, red fault. Violet before any of that: no admin password yet (breathing while the setup network is up, steady once it has switched off). Whatever it shows, the lamp blinks white for three seconds when a phone or laptop joins this Sheen's own Wi-Fi network."
       - info:
           rows:
             - value: { label: "Lamp now", key: "lamp.now" }
