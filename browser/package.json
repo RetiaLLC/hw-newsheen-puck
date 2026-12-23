@@ -1,0 +1,10 @@
+{
+  "name": "hw-newsheen-puck",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Retia Newsheen puck: browser half of the board straddle.",
+  "license": "Apache-2.0",
+  "exports": {
+    "./modules/*": "./src/modules/*.ts"
+  }
+}

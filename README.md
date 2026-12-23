@@ -32,37 +32,91 @@ the node's identity and settings when you update.
 ## First run
 
 A freshly flashed puck is not on the mesh yet. Everything it needs can be set
-from its own web page, the same as on any other Reticulous board:
+from its own web page, the same as on any other Reticulous board. The
+[quick start](docs/quick-start.md) walks through it step by step with
+screenshots, from flashing to the first message. The short version:
 
 1. **Join the puck's Wi-Fi network.** It opens an open network named
    `reticulous_` plus four characters. A phone will say the network has no
    internet: stay connected.
 2. **Open <https://192.168.1.1>.** Type the `https://` part. The certificate
-   is self-signed, so expect a warning and accept it.
+   is self-signed, so expect a warning and accept it (in Chrome: Advanced,
+   then Proceed to 192.168.1.1). Switch a VPN off first: see
+   [Phones and browsers](#phones-and-browsers).
 3. **Set an admin password** on the setup page. Reticulum stays held until one
    is set.
 4. **Turn the radio on.** Settings, Interfaces, LoRa: switch on Enable LoRa and
    enter a frequency. There is no default; pick one that is legal where you
    are and matches your mesh. A setting applies when you leave its field.
+   Transmit power starts at 14 dBm on this board (the radio can do 22): raise
+   Maximum TX power if your band allows more and you need the range.
 5. **Create an identity** under Settings, LXMF Messages if you want a mailbox.
 6. **Join Wi-Fi** (optional) under Settings, WiFi. The puck leaves its own
    network as soon as it has another one to join, so the page stops answering:
    join the same network and open the puck's new address. It takes a network
    name and a password; networks that need a username are not supported.
 
-The puck's own network switches off after 10 minutes without use and returns
-after a restart. Set Inactivity timeout to 0 on the WiFi page to keep it up.
+The puck's own network switches off after 30 minutes without use and returns
+after a restart (unplug the puck and plug it back in). Set Inactivity timeout
+to 0 on the WiFi page to keep it up.
+
+### Phones and browsers
+
+Three things stop the page on a phone, and none of them is the puck:
+
+- **A VPN.** It sends the request for `192.168.1.1` into its tunnel and the
+  page never loads. On Android, "Block connections without VPN" has the same
+  effect with the VPN disconnected. Switch both off for the setup.
+- **A browser that blocks WebRTC.** The page gets everything it shows over a
+  WebRTC data channel to the puck. A browser that refuses to open one loads the
+  page empty, with "Spangap" in the corner. This image puts up a notice when it
+  sees that. Vanadium on GrapheneOS does it by default: Settings, Privacy and
+  security, WebRTC IP handling policy, Default. Privacy extensions can do the
+  same in other browsers.
+- **A second browser.** The puck serves one browser session at a time. A second
+  one gets an empty page and a "Device busy" box with a Take over button. The
+  box comes and goes while that browser retries, so close the page on the
+  other device, or tap Take over when the box is up.
 
 The serial console (115200 baud; the console on catlamp.site works) does the
 same job if you prefer it: `passwd`, then `lora 0 freq 914.875` and `lora up`,
 and `net add <ssid> <pass>` for Wi-Fi. `lora` shows the radio's state.
 
-The lamp follows along: violet while starting or held, amber when the radio is
-waiting, green on the air, blue switched off, red on a fault. The Lamp pane in
-the web UI changes what it shows.
+The lamp tells you which step a puck is on:
+
+| Lamp | Means | Do this |
+|---|---|---|
+| Violet, breathing | No admin password yet, setup network is up | Join its network and open the page (steps 1 to 3) |
+| Violet, steady | No admin password, and the setup network has switched off | Unplug the puck and plug it back in |
+| Blue | Radio switched off | Enable LoRa (step 4) |
+| Amber | Radio needs a frequency | Enter one (step 4) |
+| Green | On the air | Nothing, it works |
+| Red | Radio fault | Check the LoRa module's soldering |
+
+That is the Radio status look, the default. Picking another look with the
+button or the Lamp pane replaces it.
 
 Reticulum starts about 30 seconds after boot, and a new node takes a minute or
 more to send its first announces.
+
+## The lamp and its button
+
+The lamp has five looks: radio status (the default), one colour, rainbow,
+colour fade and breathing. The button on the puck works it:
+
+| Button | Does |
+|---|---|
+| Press | The next look |
+| Press twice | The next brightness step: 12, 30, 60, 100 % |
+| Hold | Lamp off. Any press or hold switches it back on. |
+
+The Lamp pane in the web UI has the same choices, a brightness slider and the
+colour that One colour and Breathing use. From the console:
+`set s.lamp.mode=3` (0 off, 1 radio status, 2 one colour, 3 rainbow, 4 colour
+fade, 5 breathing), `set s.lamp.brightness=40`, `set s.lamp.color=ff7000`.
+
+This is not WLED. Flashing Reticulous replaces WLEDkitty, so the WLED effects,
+its app and the IR remote are gone until you flash WLEDkitty again.
 
 ## Build
 
@@ -71,7 +125,33 @@ launcher, then build Reticulous with this board added. Spangap fetches this
 repo and the others from GitHub.
 
 ```sh
-spangap build reticulous/reticulous --with reticulous/netgraph --with reticulous/lxmproxy --with retiallc/hw-newsheen-puck
+spangap build reticulous/reticulous --with reticulous/lxmproxy --with retiallc/hw-newsheen-puck \
+    -x reticulous/partyline -x reticulous/lxst -x spangap/audio -x spangap/sshd
+```
+
+The `-x` flags leave out the voice features (Phone, Partyline and their
+codecs) and the SSH server, and NetGraph is not added. The puck has 2 MB of
+PSRAM and no microphone or speaker; with everything in, one open browser
+session used all of the free memory and the page loaded half empty. See
+"Sized for 2 MB" in `straddle.yaml` for the rest of the sizing, and the
+Sheen memory pane (Settings, System) for the one limit that is a setting: the
+number of mailboxes the On the Mesh list remembers, 256 here against 2048
+upstream.
+
+The straddle has a small browser half (`browser/src/modules/puck.ts`). It
+keeps the phone layout's windows clear of the icon bar, which otherwise covers
+the box a message is typed in, and it puts up the notice for browsers that
+block WebRTC.
+
+The `patches` folder holds fixes to upstream code that this image needs until
+upstream has them. Each file says what it fixes. There is one today: without
+it every page load costs 16 KB of memory that never comes back, which at
+that rate leaves room for a few dozen loads between restarts.
+Apply it in the workspace once the first build has fetched the sources, then
+build again:
+
+```sh
+git -C spangap-core apply ../hw-newsheen-puck/patches/spangap-core-storage-dump-stack.patch
 ```
 
 Then flash with `spangap flash`, as the spangap README describes.
@@ -87,9 +167,9 @@ This is a board straddle: it decides nothing about what the device does. The
 | Part | Pins | State |
 |---|---|---|
 | LoRa SX1262 (Wio-SX1262) | NSS 10, SCK 13, MOSI 11, MISO 12, RST 9, BUSY 47, DIO1 21, RF switch RX-enable 14 | used (iface-lora) |
-| Lamp, 8× WS2812B | data 16 | used: shows radio status, or one colour (Lamp settings) |
+| Lamp, 8× WS2812B | data 16 | used: radio status, one colour, or a moving look |
+| User button | 17 | used: steps the lamp's look and brightness, switches it off |
 | Debug LED | 48 | not used |
-| User button | 17 | not used |
 | IR receiver | 4 | not used |
 | J3 header | I2C SDA 35 / SCL 36, I2S WS 37 / SCK 38 / SD 39 | not used |
 
@@ -132,9 +212,34 @@ alone:
   When the network went away the puck opened its own again.
 - An identity made in the web UI received a message from another puck over
   LoRa and answered it.
+- The Lamp pane lists the looks and stores the choice.
 
-Not tested: range, open and enterprise Wi-Fi networks, and the Lamp pane in
-the web UI.
+2026-12-22, the class build (lamp states, 2 MB sizing, phone layout fix, the
+storage patch), on the same three pucks, one erased and two updated in place
+from older images:
+
+- First run on an erased puck: lamp breathing violet, password set from the
+  setup page, blue, LoRa enabled (amber), frequency entered (green). The
+  password step was also done from a real Android phone.
+- With no password set and the setup network timed out (forced by shortening
+  the timer), the lamp went steady violet and the network was gone from scans.
+  A restart brought it back in 11 seconds.
+- Updating in place kept the password, the radio settings and the identities,
+  and applied the new defaults.
+- Messages typed in the web UI at phone size were delivered over LoRa in both
+  directions between two pucks.
+- The page loaded complete in Chromium and in Firefox 153, on the puck's own
+  network and in client mode. A second browser gets "Device busy", and Take
+  over moves the session.
+- Ten page loads in a row left free PSRAM where it started (929 KB). Without
+  the storage patch each load cost about 17 KB.
+- With a public hub connected over Wi-Fi the page loaded complete on five
+  loads in a row and stayed in sync for 20 minutes; free PSRAM never went
+  below 344 KB. The same puck on v0.1.0 had 4 bytes left and loaded half
+  empty every time.
+
+Not tested: iPhone and Safari, range, open and enterprise Wi-Fi networks, a
+run longer than an hour on a public hub, and the lamp looks and button by eye.
 
 ## Hardware notes
 

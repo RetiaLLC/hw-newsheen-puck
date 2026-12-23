@@ -1,7 +1,7 @@
 # hw-newsheen-puck board HAL — an ordinary spangap component (not a buildable).
 #
-# Compiles the Retia Newsheen puck board code: the LoRa CS park and the lamp
-# LEDs (newsheenpuck.cpp). No on-device UI.
+# Compiles the Retia Newsheen puck board code: the LoRa CS park, the lamp LEDs
+# and the button that works them (newsheenpuck.cpp). No on-device UI.
 #
 # app_main is NOT here — it's generated into the reticulous/reticulous buildable
 # that adds this board with `--with`. This component just exports the board
@@ -20,6 +20,9 @@ idf_component_register(
         driver
         esp_driver_rmt
         esp_event
+        esp_timer
+        hal
+        soc
         esp_netif
         esp_wifi
         lwip

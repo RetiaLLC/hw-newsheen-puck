@@ -8,8 +8,9 @@
  *
  * What this module provides:
  *   - NewsheenPuckBoard::onStart(): LoRa CS park, lamp on.
- *   - NewsheenPuckBoard::onInit(): names the board in storage (sys.board) and
- *     starts the lamp following its settings (s.lamp.*) and the radio state.
+ *   - NewsheenPuckBoard::onInit(): names the board in storage (sys.board),
+ *     starts the lamp following its settings (s.lamp.*) and the radio state,
+ *     and starts the button that steps through the lamp's looks.
  *   - puckLampFill(): set all eight lamp LEDs to one colour.
  *
  * The SX1262's pins are NOT wired here: they belong to iface-lora's
@@ -28,8 +29,19 @@
 #define PUCK_LAMP_PIN           16
 #define PUCK_LAMP_COUNT         8
 
+/* User button SW3: low when pressed, 10K pull-up and debounce on the board. */
+#define PUCK_BUTTON_PIN         17
+
+/* Board defaults seeded on a fresh device (newsheenpuck.cpp, onInit). */
+#define PUCK_LORA_DEFAULT_DBM   14      /* transmit power until the user sets one */
+#define PUCK_AP_IDLE_MIN        30      /* idle minutes before the setup network switches off */
+#define PUCK_RNS_HASHLIST       300     /* packet hashes remembered (about 150 B each) */
+#define PUCK_LXMF_MAX_BYTES     49152   /* largest LXMF transfer accepted */
+#define PUCK_LXMF_ANNOUNCES      256     /* mailboxes kept in the On the Mesh list (upstream 2048, about 0.8 KB each) */
+#define PUCK_NOMAD_NODES         64     /* Nomad nodes remembered (upstream 256) */
+
 /* Present on the board, not used by this straddle (for reference):
- *   debug LED 48 (active high) · user button 17 (active low) · BOOT 0
+ *   debug LED 48 (active high) · BOOT 0
  *   IR receiver out 4 · J3 header: I2C SDA 35 / SCL 36, I2S WS 37 / SCK 38 / SD 39
  *   buzzer net 15 (no part fitted) · battery pads 1 / 2 (test points only) */
 
@@ -43,8 +55,8 @@ bool puckLampFill(uint8_t r, uint8_t g, uint8_t b);
  * bring-up, in the start band before spangapInit(): it parks the LoRa radio's
  * CS line HIGH so the SX1262 doesn't drive MISO before the LoRa interface
  * claims it, and lights the lamp dimly so a powered, running puck is visible
- * without a serial cable. onInit runs once the ecosystem is up and hands the
- * lamp to its settings.
+ * without a serial cable. onInit runs once the ecosystem is up, hands the
+ * lamp to its settings and starts the button.
  */
 class NewsheenPuckBoard : public Service {
 public:

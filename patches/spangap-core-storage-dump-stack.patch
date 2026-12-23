@@ -1,0 +1,20 @@
+storage: free the dump builder's stack when it ends
+
+The task that builds the browser's first full copy of the settings is started
+with spawnTask(), which takes its 16 KB stack from the heap, and ended with
+vTaskDelete(), which does not give that stack back (compat.h says to pair
+spawnTask() with killSelf() for this reason). One stack was lost for every
+browser connection: measured on a 2 MB board as 16 to 18 KB of PSRAM per page
+load, never returned, until the page had no memory left to load with.
+
+Against spangap-core 020f776 (2026-12-16). Not yet sent upstream.
+
+--- a/esp-idf/src/storage.cpp
++++ b/esp-idf/src/storage.cpp
+@@ -3523,5 +3523,5 @@
+     dcBuildDumpInto(s_dumpStaging);
+     s_dumpDone.store(true, std::memory_order_release);
+     xTaskNotifyGive(storageHandle);              /* wake the actor's itsPoll */
+-    vTaskDelete(nullptr);
++    killSelf();                                  /* spawnTask() stacks come from the heap */
+ }
