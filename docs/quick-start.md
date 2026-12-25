@@ -215,7 +215,7 @@ Steps 3 through 6 all happen on a phone, and phones find creative ways to say no
 
 Plug the Sheen into a computer and open catlamp.site in Chrome or Edge. Next to the flasher is a console labeled **Talk to your cat over serial**. Leave it at 115200 baud, press **Connect**, and pick the Sheen's serial port. Commands go in the box under the console, one line at a time, with Enter after each.
 
-The console is plain, so expect some clutter. Each command shows up twice, once as you sent it and once as the Sheen echoes it, and the Sheen's color codes come through as stray bits like `[0m`. None of that is an error.
+Each command shows up twice in the console, first after a `>` as you sent it, and then again as the Sheen echoes it back. That's normal.
 
 Start with the admin password. Put your own in place of the last word.
 
