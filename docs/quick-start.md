@@ -43,6 +43,8 @@ A LoRa radio pushes real power out of its antenna pin. With no antenna attached,
 
 If you soldered the radio onto your Sheen yourself, this is also the moment to check your work. Plug the Sheen into your computer, open catlamp.site/vet in Chrome or Edge, and press **Diagnose**. When the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen. The check looks at the pins for solder bridges, asks the LoRa radio to identify itself, and listens for the antenna. It doesn't write anything to the Sheen's flash, so whatever is on your Sheen stays on it.
 
+The check also asks you to point a remote at the lamp, to test the infrared receiver. If you don't have the remote handy, let that timer run out. The report then says **Mostly fine** with one warning on the IR receiver line, and that one is safe to ignore. What we care about here are the radio, the antenna, and the solder bridge lines.
+
 If it reports a bridge or a radio that doesn't answer, fix that joint before going any further. Reticulous stops at boot when it can't find the radio, and that's a lot harder to figure out in the middle of a class.
 
 ## Step 2: Flash Reticulous from catlamp.site
@@ -213,6 +215,8 @@ Steps 3 through 6 all happen on a phone, and phones find creative ways to say no
 
 Plug the Sheen into a computer and open catlamp.site in Chrome or Edge. Next to the flasher is a console labeled **Talk to your cat over serial**. Leave it at 115200 baud, press **Connect**, and pick the Sheen's serial port. Commands go in the box under the console, one line at a time, with Enter after each.
 
+The console is plain, so expect some clutter. Each command shows up twice, once as you sent it and once as the Sheen echoes it, and the Sheen's color codes come through as stray bits like `[0m`. None of that is an error.
+
 Start with the admin password. Put your own in place of the last word.
 
 ```
@@ -229,7 +233,7 @@ lora 0 freq 914.875
 lora up
 ```
 
-The lamp turns green. Type `lora` by itself to see the radio's settings and its state.
+Give it about half a minute. The lamp holds a steady violet while Reticulum starts the radio, and then it turns green. Type `lora` by itself to see the radio's settings and its state. If it says `state=down` and the lamp is still violet, it's still starting, so wait and type `lora` again.
 
 Last, create the identity with the name you want people to see, and tell the Sheen to write everything to its flash right away.
 
