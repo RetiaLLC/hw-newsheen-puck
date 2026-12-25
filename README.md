@@ -38,9 +38,10 @@ screenshots, from flashing to the first message. The short version:
 
 1. **Join the puck's Wi-Fi network.** It opens an open network named
    `reticulous_` plus four characters. A phone will say the network has no
-   internet: stay connected. The four characters are the last four of the
-   puck's hardware address (the `MAC:` line in the flasher's log), and the
-   puck's lamp blinks white for three seconds when your device joins.
+   internet: stay connected. The flasher on catlamp.site shows the name when
+   it finishes. The four characters are the last four of the puck's hardware
+   address (the `MAC:` line in the flasher's log), and the puck's lamp blinks
+   white for three seconds when your device joins.
 2. **Open <https://192.168.1.1>.** Type the `https://` part. The certificate
    is self-signed, so expect a warning and accept it (in Chrome: Advanced,
    then Proceed to 192.168.1.1). Switch a VPN off first: see

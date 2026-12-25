@@ -41,6 +41,10 @@ Take a second to learn these colors, because every step below ends with the lamp
 
 A LoRa radio pushes real power out of its antenna pin. With no antenna attached, that power has nowhere to go but back into the transmitter, and that can damage it. Reticulous doesn't transmit until we switch the radio on in Step 5, but I'd still make this a habit: antenna on first, power second.
 
+If you soldered the radio onto your Sheen yourself, this is also the moment to check your work. Plug the Sheen into your computer, open catlamp.site/vet in Chrome or Edge, and press **Diagnose**. When the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen. The check looks at the pins for solder bridges, asks the LoRa radio to identify itself, and listens for the antenna. It doesn't write anything to the Sheen's flash, so whatever is on your Sheen stays on it.
+
+If it reports a bridge or a radio that doesn't answer, fix that joint before going any further. Reticulous stops at boot when it can't find the radio, and that's a lot harder to figure out in the middle of a class.
+
 ## Step 2: Flash Reticulous from catlamp.site
 
 Plug the Sheen into your computer and open catlamp.site in Chrome or Edge. In the flasher, pick **Reticulous** from the firmware list and look at the version on the build line. We want **0.2.1** or newer. Version 0.1.0 runs out of memory on this board and loads its page half empty, and 0.2.1 adds the white blink we'll use in Step 3 to tell our Sheen from our neighbor's.
@@ -49,11 +53,17 @@ If the site offers 0.2.1, press **Connect & Flash**. If it shows an older versio
 
 The flasher writes the firmware in a minute or two.
 
-Before you unplug anything, scroll up in the flasher's log to the line that starts with **MAC:**. That's the Sheen's hardware address, and its last four characters are the name of the network we'll join in Step 3. Ours ended in `6f:c4`, so our network is `reticulous_6fc4`. Write yours down, or stick it on the lamp with a piece of tape. In a room full of Sheens, that's how you'll pick yours out of the list.
+When it finishes, a green box appears under the flash buttons with the name of this Sheen's own Wi-Fi network. That's the network we'll join in Step 3, and ours was `reticulous_6fc4`. Write yours down, or stick it on the lamp with a piece of tape. In a room full of Sheens, that's how you'll pick yours out of the list.
+
+![The green box catlamp.site shows when the flash finishes, with this Sheen's network name](img/f01-network-name.png)
+
+The four characters at the end are the last four of the Sheen's hardware address, which the flasher prints in its log on the line that starts with **MAC:**. Ours ended in `6f:c4`. If you flash with some other tool, that line is where the name comes from.
 
 Now unplug the Sheen and plug it back in so it starts fresh. It can run from any USB power from here on, since we won't need the computer again.
 
 You should see the lamp breathing violet. That's the Sheen telling us it's waiting for a password.
+
+One warning before we move on. The Reticulous project has its own flasher page, and as of this writing, it has no build for the Sheen. Plug a Sheen into it, and it offers to flash a generic build that can't drive this board's radio or lamp. Stick with catlamp.site for flashing. Plan B, near the end of this guide, shows what that offer looks like, so you'll know to turn it down.
 
 ## Step 3: Turn Off Your VPN & Join the Sheen's Wi-Fi Network
 
@@ -197,13 +207,62 @@ The browser shows the certificate warning again, because this is a new address. 
 
 A few things to know about this mode. It works with open networks and networks with a normal password. It has no fields for a username, so networks with a personal login (like the ones at universities and big conferences) won't work, and a phone hotspot is the way to go there. Guest networks that keep devices from seeing each other won't work either, because the page talks straight to the Sheen. And if the Sheen ever can't find your network, it opens its own **reticulous_** network again, so you can't lock yourself out.
 
+## Plan B: Set Up the Sheen over the USB Cable
+
+Steps 3 through 6 all happen on a phone, and phones find creative ways to say no. It might be a VPN that can't be switched off, a browser that won't show the page, or a Wi-Fi list with thirty look-alike networks. When that happens, the same setup can be typed in over the USB cable instead. If you're running a workshop, this is your rescue kit.
+
+Plug the Sheen into a computer and open catlamp.site in Chrome or Edge. Next to the flasher is a console labeled **Talk to your cat over serial**. Leave it at 115200 baud, press **Connect**, and pick the Sheen's serial port. Commands go in the box under the console, one line at a time, with Enter after each.
+
+Start with the admin password. Put your own in place of the last word.
+
+```
+auth passwd admin YourPasswordHere
+```
+
+The Sheen answers `ok`, and the lamp turns blue. The console shows what you type, so do this one when nobody is reading over your shoulder.
+
+Next comes the radio. Use the frequency your instructor gave you in place of mine, and set the power before you switch the radio on.
+
+```
+lora 0 txp 2
+lora 0 freq 914.875
+lora up
+```
+
+The lamp turns green. Type `lora` by itself to see the radio's settings and its state.
+
+Last, create the identity with the name you want people to see, and tell the Sheen to write everything to its flash right away.
+
+```
+lxmf create Your Name
+save
+```
+
+That's the whole setup. Messages still live on the Sheen's web page, so you'll need a browser for Step 7. With the password and the radio already done, any device that can join the Sheen's network will do, and the laptop you just used works fine. Join `reticulous_` plus your four characters, open `https://192.168.1.1`, and log in with the password you set.
+
+### The Official Reticulous Flasher Can Do This Too, with a Trap
+
+The Reticulous project has its own flasher and console page at reticulous.net/flashmon. Connect a Sheen that's already running Reticulous, press the red **Reset** button, and the page walks you through the same setup with a dialog for each part: password, device name, Wi-Fi, radio, and your name on the mesh.
+
+I tried it on a freshly flashed Sheen, and two things are worth knowing before you use it in a class.
+
+The first is the trap. As of this writing, that page has no build for the Sheen. It recognizes the board, and then it offers to flash one anyway.
+
+![The official flasher recognizing a Sheen and offering to flash a generic build](img/f02-official-flasher-offer.png)
+
+Don't press the green button. The generic build doesn't know this board, so it can't drive the radio or the lamp. Press **Not now**. If somebody presses it anyway, flash the Sheen again from catlamp.site and start over.
+
+The second is the frequency. On my bench, the password, the device name, and the identity all went through, but the frequency I typed into the radio dialog didn't stick, and the lamp stopped at amber. Typing `set lora.0.freq_mhz 914.875` into that page's terminal set it, and the lamp turned green. If your lamp is amber after the dialogs, that's the line to type, with your own frequency.
+
 ## Troubleshooting
 
 - **The page never loads.** Check three things in this order. Is a VPN on, or is **Block connections without VPN** on (Step 3)? Did you type `https://` in front of the numbers? Is the lamp steady violet, meaning the Sheen's network has switched off? If all three are fine and your phone has mobile data on, turn mobile data off and try once more. On a laptop, check for a network cable too. Plenty of home networks use the same 192.168.1 addresses, and a laptop that's also plugged into one may send the request to your home router. Unplug the cable while you set up the Sheen.
+- **The phone just won't cooperate.** Set the Sheen up over the cable instead. Plan B above has the commands.
 - **The page loads but it's empty, or it says "This browser is blocking the page."** The Sheen's page gets everything it shows over WebRTC, and some browsers are set up to block that. The giveaway is **Spangap** in the top-left corner where **Reticulous** should be. The setup page and the password still work in such a browser, so you can get that far before you notice. On Vanadium, the GrapheneOS browser, tap the three dots, then **Settings**, **Privacy and security**, **WebRTC IP handling policy**, and choose **Default**. Reload the page, and put the setting back when you're done. In other browsers, look for a privacy setting or an extension that switches WebRTC off, or open the page in a different browser.
 - **The page is empty and you have it open somewhere else.** The Sheen talks to one browser at a time. If you opened the page on your laptop and then on your phone, the second one gets a **Device busy** box, but the box comes and goes while the browser retries, so you may only catch an empty page. Close the page on the other device, or tap **Take over** when the box shows up to move the session to the device in your hand. In a class, a **Device busy** box on a Sheen you've only opened once usually means you and a neighbor joined the same network. Compare the four characters before anybody taps **Take over**.
 - **The reticulous_ network disappeared.** That's the 30-minute timer. Unplug the Sheen and plug it back in. If you want the network to stay up, set **Inactivity timeout** to 0 on the WiFi settings page.
 - **The lamp is amber.** The radio is enabled but has no frequency. Go back to Step 5.
+- **The lamp never comes on after flashing.** Run the **Diagnose my cat** check from Step 1. It can tell a radio the Sheen can't find from a lamp that isn't being driven, and those need different fixes.
 - **The lamp is red.** The radio reported a fault. Check the antenna and the solder joints on the radio module. The **Diagnose my cat** check at catlamp.site/vet will test the board for you.
 - **Nobody hears me.** Compare radio settings with your neighbor, digit by digit. One wrong number in the frequency is the usual culprit. Then tap **Announce now** on both Sheens.
 - **I don't trust what the lamp is telling me.** Open **Settings** and scroll to **Lamp**. The **Lamp now** line spells out the current color and what it means.
