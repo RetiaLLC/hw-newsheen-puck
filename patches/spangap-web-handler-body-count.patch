@@ -1,0 +1,98 @@
+spangap-web: a request body that arrives after its headers is counted twice
+
+An in-web handler (auth/login, auth/passwd) reads its body with webReadBody().
+When the body is not in the same read as the headers, webReadBody() takes it
+off the socket. consumeRequest() then runs and, seeing no body in the buffer,
+counts the whole Content-Length as still owed: it waits 50 ms for those bytes
+and puts the rest in skipRemain, so the start of the next request on that
+connection is thrown away. What is left of that request has no method, and the
+server answers 405 with an empty body.
+
+Safari sends headers and body apart, and the other browsers on an iPhone or
+iPad that are built on its engine should do the same. On the first-run page
+that shows as "Connection error" after Set Password, with the password either
+set or not, and as an empty page when the 405 lands on the page itself.
+Chromium sends a small body with its headers and does not trigger it.
+
+Seen on a Newsheen puck with Safari 18.6 on iPadOS 18.6: of 27 plain requests
+in a row (GET style.css and the page's own password check), 9 came back 405,
+each one right after a password check. With this patch: 36 of 36 answered in
+Safari and 27 of 27 in Chromium.
+
+The fix: webReadBody() notes how many bytes it took off the socket, and
+consumeRequest() subtracts them from what it still expects.
+
+diff --git a/esp-idf/src/web.cpp b/esp-idf/src/web.cpp
+index f3bdf7b..235ea9c 100644
+--- a/esp-idf/src/web.cpp
++++ b/esp-idf/src/web.cpp
+@@ -566,6 +566,10 @@ struct web_handle_t {
+     /* Undrained body bytes from a rejected request (skip before next parse) */
+     size_t skipRemain = 0;
+ 
++    /* Body bytes an in-web handler took off the socket itself (webReadBody),
++     * so consumeRequest() does not count them as still owed. */
++    int handlerBodyTaken = 0;
++
+     /* Response body (file streaming or generated content) */
+     int file = -1;
+     uint8_t* genBuf = nullptr;   /* heap-allocated generated content (dir listing) */
+@@ -1296,7 +1300,7 @@ static void serve409(int h) {
+ 
+ /* ---- Consume request headers + body (for methods where body is ignored) ---- */
+ 
+-static void consumeRequest(web_handle_t& wh, int consumed) {
++static void consumeRequest(web_handle_t& wh, int consumed, int bodyTaken = 0) {
+     char clHdr[16] = {}, teHdr[16] = {};
+     webHeaderField(wh.rbuf, consumed, "Content-Length", clHdr, sizeof(clHdr));
+     webHeaderField(wh.rbuf, consumed, "Transfer-Encoding", teHdr, sizeof(teHdr));
+@@ -1349,7 +1353,11 @@ static void consumeRequest(web_handle_t& wh, int consumed) {
+         int skip = bodyLen < bodyInBuf ? bodyLen : bodyInBuf;
+         wh.rLen -= consumed + skip;
+         if (wh.rLen > 0) memmove(wh.rbuf, wh.rbuf + consumed + skip, wh.rLen);
+-        int remaining = bodyLen - skip;
++        /* bodyTaken: what a handler already read off the socket. Without it,
++         * a body that arrived after the headers (Safari sends them apart) is
++         * counted twice, and the surplus is eaten from the next request. */
++        int remaining = bodyLen - skip - bodyTaken;
++        if (remaining < 0) remaining = 0;
+         while (remaining > 0) {
+             uint8_t discard[512];
+             size_t n = itsRecv(wh.itsHandle, discard,
+@@ -1516,6 +1524,7 @@ static void tryParseRequest(int h) {
+          * then keep the slot alive for the next request on the same TCP/TLS
+          * connection (HTTP keep-alive). */
+         int itsH = wh.itsHandle;
++        wh.handlerBodyTaken = 0;
+         wp->cb(itsH, wh.rbuf, wh.rLen);
+         if (!itsConnected(itsH)) {
+             handleReset(h);
+@@ -1523,7 +1532,8 @@ static void tryParseRequest(int h) {
+             wh.state = HS_IDLE;
+             return;
+         }
+-        consumeRequest(wh, consumed);
++        consumeRequest(wh, consumed, wh.handlerBodyTaken);
++        wh.handlerBodyTaken = 0;
+         wh.state = HS_READING;
+         handleTouch(h);
+         return;
+@@ -2204,11 +2214,18 @@ char* webReadBody(int itsHandle, const char* hdr, int total,
+         memcpy(body, hdr + hdrEnd, copy);
+         pos = copy;
+     }
++    int fromBuf = pos;
+     while (pos < contentLen) {
+         size_t n = itsRecv(itsHandle, body + pos, contentLen - pos, pdMS_TO_TICKS(500));
+         if (n == 0) break;
+         pos += (int)n;
+     }
++    /* Tell the request loop what came off the socket here (see consumeRequest). */
++    if (pos > fromBuf && handles) {
++        for (int i = 0; i < webMaxHandles; i++) {
++            if (handles[i].itsHandle == itsHandle) { handles[i].handlerBodyTaken += pos - fromBuf; break; }
++        }
++    }
+     body[pos] = '\0';
+     if (outLen) *outLen = pos;
+     return body;

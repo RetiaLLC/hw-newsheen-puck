@@ -34,8 +34,30 @@ Take a second to learn these colors, because every step below ends with the lamp
 - **A LoRa antenna for your region**, soldered on or attached before you power anything.
 - **A USB-C data cable.** A charge-only cable will power the lamp but won't flash it.
 - **A computer with Chrome or Edge** for the flashing step.
-- **A phone or laptop with Wi-Fi** for the setup. I used Chrome. A browser that has been locked down for privacy needs one setting changed, and the Sheen's page will tell you if yours is one of them.
+- **A phone or laptop with Wi-Fi** for the setup. I used Chrome on an Android phone. An iPhone or iPad works too, and the section right after this list has what's different on those. A browser that has been locked down for privacy needs one setting changed, and the Sheen's page will tell you if yours is one of them.
 - **A second Reticulum node to talk to.** Another Sheen is the easiest, and in a workshop, the person sitting next to you has one.
+
+## Setting Up from an iPhone or iPad
+
+Everything in this guide works from an iPhone or an iPad. We ran the whole setup in Safari on an iPad running iPadOS 18.6, and the screens match the Android ones in the screenshots below. A few things are different on Apple devices, so if that's what's in your hand, read these before Step 3.
+
+**Flash 0.2.2 or newer.** This is the one that matters. On 0.2.1 and older, tapping **Set Password** in Step 4 gave Safari a **Connection error** two times out of three on our bench. Safari sends some requests to the Sheen in two pieces, the Sheen's web server lost count when it did, and the next request came back refused. Version 0.2.2 fixes that. Chrome, Firefox, and nearly every other browser on an iPhone are built on Safari's engine, so switching browsers doesn't get around it. If you're stuck with an older version in the middle of a class, Troubleshooting has the workaround.
+
+**The VPN switch is in the Settings app.** Turn it off there before Step 3. If it switches itself back on, tap the info button next to the VPN's name and turn off **Connect On Demand** until you're done.
+
+**The Wi-Fi list complains about the Sheen's network.** An iPhone marks the network as unsecured, because it's open, and says it has no internet connection once you've joined. Both are true, and both are fine. If the phone asks whether to switch to cellular data, tell it to keep using Wi-Fi.
+
+**The warning in Step 4 reads differently in Safari.** Safari's version says **This Connection Is Not Private**. Tap **Show Details**, then the **visit this website** link at the end of the text, then **Visit Website** in the box that pops up. Chrome on an iPhone shows the same warning as the Chrome screenshots in Step 4.
+
+**After the Sheen restarts, check your Wi-Fi again.** Each time the Sheen restarted on our bench, the iPad went back to its usual Wi-Fi by itself and stayed there. So after you unplug the Sheen or flash it again, open the Wi-Fi list and join its **reticulous_** network again before you reload the page. Plenty of home routers live at 192.168.1.1 too, so if your router's login page shows up where the Sheen's page should be, that's what happened.
+
+**Hold an iPad upright.** Upright, an iPad gets the same layout as the phone screenshots in this guide, with five icons along the bottom.
+
+![The Settings list in Safari on an iPad held upright, with the same five icons along the bottom as on a phone](img/i01-ipad-upright.png)
+
+Turn it sideways, and the page switches to a desktop layout with windows and a longer row of icons. Everything is still there, but it won't match the pictures.
+
+![The same Sheen in Safari with the iPad turned sideways: Messages opens in a window, and the row of icons is longer](img/i02-ipad-sideways.png)
 
 ## Step 1: Attach the Antenna First
 
@@ -49,9 +71,9 @@ If it reports a bridge or a radio that doesn't answer, fix that joint before goi
 
 ## Step 2: Flash Reticulous from catlamp.site
 
-Plug the Sheen into your computer and open catlamp.site in Chrome or Edge. In the flasher, pick **Reticulous** from the firmware list and look at the version on the build line. We want **0.2.1** or newer. Version 0.1.0 runs out of memory on this board and loads its page half empty, and 0.2.1 adds the white blink we'll use in Step 3 to tell our Sheen from our neighbor's.
+Plug the Sheen into your computer and open catlamp.site in Chrome or Edge. In the flasher, pick **Reticulous** from the firmware list and look at the version on the build line. We want **0.2.2** or newer. Version 0.1.0 runs out of memory on this board and loads its page half empty, 0.2.1 added the white blink we'll use in Step 3 to tell our Sheen from our neighbor's, and 0.2.2 fixes the password step for iPhones and iPads.
 
-If the site offers 0.2.1, press **Connect & Flash**. If it shows an older version, download the 0.2.1 `.factory.bin` from the Releases page of the hw-newsheen-puck repository on GitHub and press **Flash Custom .bin** instead. Either way, when the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen.
+If the site offers 0.2.2, press **Connect & Flash**. If it shows an older version, download the 0.2.2 `.factory.bin` from the Releases page of the hw-newsheen-puck repository on GitHub and press **Flash Custom .bin** instead. Either way, when the browser asks for a serial port, pick the one that appeared when you plugged in the Sheen.
 
 The flasher writes the firmware in a minute or two.
 
@@ -101,7 +123,7 @@ This one is expected. The Sheen makes its own security certificate, and the brow
 
 ![After tapping Advanced, the Proceed to 192.168.1.1 link appears at the bottom](img/p02-cert-proceed.png)
 
-Firefox and Safari word those two taps a little differently, but they're in the same places. The strip that says the phone has no internet connection is normal too.
+Firefox words those two taps a little differently, but they're in the same places. Safari has its own version of the warning, and the iPhone and iPad section near the top has the taps for it. The strip that says the phone has no internet connection is normal too.
 
 ![The Reticulous setup page asking for a new admin password](img/01-setup.png)
 
@@ -159,7 +181,7 @@ A moment later, the identity appears with its details.
 
 The line that matters is **Address**. That 32-character string is where people send you messages. Unlike a phone number, nobody handed it to you. The Sheen made it from its own key.
 
-The Sheen announces a new identity over the radio by itself, and on my bench the other Sheens had it within a couple of minutes. In a class, don't wait. Go back to **Interfaces** and tap **Announce now** in the LoRa section, and your neighbors will see you about ten seconds later.
+The Sheen announces a new identity over the radio by itself. It holds that first announcement for a minute or two, and on my bench the other Sheens had it within a couple of minutes. The **Announce now** button in the LoRa section repeats announcements the Sheen has already sent, so right after **Create** it has nothing to send yet. Give it two minutes. After that, tapping **Announce now** puts you on your neighbors' lists about ten seconds later, which is handy when somebody joins late.
 
 ## Step 7: Send Your First Message
 
@@ -167,7 +189,7 @@ Tap the envelope icon in the bottom-left corner. The title bar should now read *
 
 ![The Messages screen listing the Sheens it has heard under On the Mesh](img/13-messages.png)
 
-Under **On the Mesh**, the Sheen lists everyone it has heard, by display name and address. Find the person next to you and tap their name. If two people picked the same name, the address underneath tells them apart. If your neighbor isn't there yet, have them tap **Announce now** and give it ten seconds.
+Under **On the Mesh**, the Sheen lists everyone it has heard, by display name and address. Find the person next to you and tap their name. If two people picked the same name, the address underneath tells them apart. If your neighbor isn't there yet, have them tap **Announce now** and give it ten seconds. If they only just created their identity, wait the two minutes from Step 6 first.
 
 Type a hello into the **Message** box at the bottom and tap the arrow.
 
@@ -264,11 +286,13 @@ The second is the frequency. On my bench, the password, the device name, and the
 - **The phone just won't cooperate.** Set the Sheen up over the cable instead. Plan B above has the commands.
 - **The page loads but it's empty, or it says "This browser is blocking the page."** The Sheen's page gets everything it shows over WebRTC, and some browsers are set up to block that. The giveaway is **Spangap** in the top-left corner where **Reticulous** should be. The setup page and the password still work in such a browser, so you can get that far before you notice. On Vanadium, the GrapheneOS browser, tap the three dots, then **Settings**, **Privacy and security**, **WebRTC IP handling policy**, and choose **Default**. Reload the page, and put the setting back when you're done. In other browsers, look for a privacy setting or an extension that switches WebRTC off, or open the page in a different browser.
 - **The page is empty and you have it open somewhere else.** The Sheen talks to one browser at a time. If you opened the page on your laptop and then on your phone, the second one gets a **Device busy** box, but the box comes and goes while the browser retries, so you may only catch an empty page. Close the page on the other device, or tap **Take over** when the box shows up to move the session to the device in your hand. In a class, a **Device busy** box on a Sheen you've only opened once usually means you and a neighbor joined the same network. Compare the four characters before anybody taps **Take over**.
+- **"Connection error" after Set Password on an iPhone or iPad.** The Sheen is running 0.2.1 or older. Look at the lamp before you tap again. If it turned blue, the password was saved, so reload the page and log in with it. If it's still breathing violet, nothing was saved, and you can tap **Set Password** again. A second tap on a Sheen whose lamp is already blue gets **Failed to set password**, which only means the password is already set. A page that comes up empty on that version usually loads on the next reload. When you get the chance, flash 0.2.2 from catlamp.site.
+- **Safari shows nothing after a reload on the login screen.** The address ends in `/login`, and Safari won't draw the page from that address. Tap the address bar, shorten it to `https://192.168.1.1`, and go.
 - **The reticulous_ network disappeared.** That's the 30-minute timer. Unplug the Sheen and plug it back in. If you want the network to stay up, set **Inactivity timeout** to 0 on the WiFi settings page.
 - **The lamp is amber.** The radio is enabled but has no frequency. Go back to Step 5.
 - **The lamp never comes on after flashing.** Run the **Diagnose my cat** check from Step 1. It can tell a radio the Sheen can't find from a lamp that isn't being driven, and those need different fixes.
 - **The lamp is red.** The radio reported a fault. Check the antenna and the solder joints on the radio module. The **Diagnose my cat** check at catlamp.site/vet will test the board for you.
-- **Nobody hears me.** Compare radio settings with your neighbor, digit by digit. One wrong number in the frequency is the usual culprit. Then tap **Announce now** on both Sheens.
+- **Nobody hears me.** Compare radio settings with your neighbor, digit by digit. One wrong number in the frequency is the usual culprit. Then tap **Announce now** on both Sheens. A Sheen whose identity is less than two minutes old has nothing to announce yet (Step 6).
 - **I don't trust what the lamp is telling me.** Open **Settings** and scroll to **Lamp**. The **Lamp now** line spells out the current color and what it means.
 
 ## A Cat Lamp Is All You Need to Join the Mesh

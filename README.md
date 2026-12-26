@@ -155,14 +155,22 @@ the box a message is typed in, and it puts up the notice for browsers that
 block WebRTC.
 
 The `patches` folder holds fixes to upstream code that this image needs until
-upstream has them. Each file says what it fixes. There is one today: without
-it every page load costs 16 KB of memory that never comes back, which at
-that rate leaves room for a few dozen loads between restarts.
-Apply it in the workspace once the first build has fetched the sources, then
+upstream has them. Each file says what it fixes. There are two today:
+
+- `spangap-core-storage-dump-stack.patch`: without it every page load costs
+  16 KB of memory that never comes back, which at that rate leaves room for a
+  few dozen loads between restarts.
+- `spangap-web-handler-body-count.patch` (since v0.2.2): without it the web
+  server refuses the request that follows a login or password request whose
+  body arrived after its headers. Safari sends them that way, so on an iPhone
+  or iPad the first-run password step failed more often than it worked.
+
+Apply them in the workspace once the first build has fetched the sources, then
 build again:
 
 ```sh
 git -C spangap-core apply ../hw-newsheen-puck/patches/spangap-core-storage-dump-stack.patch
+git -C spangap-web apply ../hw-newsheen-puck/patches/spangap-web-handler-body-count.patch
 ```
 
 Then flash with `spangap flash`, as the spangap README describes.
@@ -262,7 +270,32 @@ pucks, one erased and one updated in place from v0.2.0:
   went both ways with a puck still on v0.2.0, and the page loaded complete
   twice.
 
-Not tested: iPhone and Safari, range, enterprise Wi-Fi networks, an open Wi-Fi
+2026-12-25, v0.2.2 (the web server fix for Safari), on one puck, with Safari
+18.6 on an iPad (iPadOS 18.6) driven from a Mac through Safari's WebDriver and
+Chromium 156 on the bench:
+
+- On v0.2.1 in Safari, 9 of 27 plain requests in a row came back 405 with an
+  empty body, each one right after a login-type request, and the first press
+  of Set Password on an erased puck showed "Connection error" 2 times of 3.
+- On v0.2.2 in Safari, 36 of 36 of the same requests were answered, and the
+  first run on an erased puck went straight through: password, LoRa on at
+  914.875 MHz and 2 dBm (lamp green), an identity, the Messages screen. Logging
+  in again after dropping the session worked.
+- On v0.2.2 in Chromium, 27 of 27 requests were answered, a wrong password was
+  refused and the right one let in, and a first run on an erased puck went
+  through end to end.
+- Updating in place from v0.2.1 kept the password, the radio settings and the
+  identity (same address before and after), and the old password logged in.
+- A frequency typed into the page 8 s (Safari) and 12 s (Chromium) after the
+  password was kept.
+
+On the iPad the boxes were filled and the buttons pressed from page script:
+taps and keys made by the driver did not land. So finger taps, the on-screen
+keyboard and Safari's certificate warning (which the driver skips) are not
+covered by that run.
+
+Not tested: an iPhone-size screen in Safari, Safari on a Mac, a message
+between two pucks on v0.2.2, range, enterprise Wi-Fi networks, an open Wi-Fi
 network added from the web page (one added from the console joined), a run
 longer than an hour on a public hub, the blink with a phone as the joining
 device, and the lamp looks and button by eye (the white blink was seen by
